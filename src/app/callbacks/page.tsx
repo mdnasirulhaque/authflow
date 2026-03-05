@@ -38,13 +38,14 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PersistenceEngine } from "@/lib/persistence";
 import { CallbackRegistration, Policy } from "@/lib/types";
-import { Plus, Trash2, Link2, Pencil } from "lucide-react";
+import { Plus, Trash2, Link2, Pencil, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function CallbacksPage() {
   const [callbacks, setCallbacks] = React.useState<CallbackRegistration[]>([]);
   const [policies, setPolicies] = React.useState<Policy[]>([]);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [editingCallback, setEditingCallback] = React.useState<CallbackRegistration | null>(null);
   const { toast } = useToast();
 
@@ -76,46 +77,55 @@ export default function CallbacksPage() {
     setIsDialogOpen(true);
   };
 
-  const handleSaveCallback = () => {
+  const handleSaveCallback = async () => {
     if (!formState.clientId || !formState.policyId || !formState.callbackUrl || !formState.csiId) {
       toast({ title: "Validation Error", description: "All fields are mandatory.", variant: "destructive" });
       return;
     }
 
-    if (editingCallback) {
-      const regToSave: CallbackRegistration = {
-        ...editingCallback,
-        ...formState as CallbackRegistration,
-      };
-      const res = PersistenceEngine.updateCallback(regToSave);
-      if (res.success) {
-        toast({ title: "Registration Updated", description: `Callback for ${regToSave.clientId} updated.` });
+    setIsSubmitting(true);
+    try {
+      if (editingCallback) {
+        const regToSave: CallbackRegistration = {
+          ...editingCallback,
+          ...formState as CallbackRegistration,
+        };
+        const res = await PersistenceEngine.updateCallback(regToSave);
+        if (res.success) {
+          toast({ title: "Registration Updated", description: `Callback for ${regToSave.clientId} updated.` });
+        } else {
+          toast({ title: "Error", description: res.error, variant: "destructive" });
+          setIsSubmitting(false);
+          return;
+        }
       } else {
-        toast({ title: "Persistence Error", description: res.error, variant: "destructive" });
-        return;
+        const regToSave: CallbackRegistration = {
+          id: Math.random().toString(36).substring(7),
+          ...formState as CallbackRegistration,
+          createdAt: new Date().toISOString()
+        };
+        const res = await PersistenceEngine.saveCallback(regToSave);
+        if (res.success) {
+          toast({ title: "Registration Successful", description: `Callback for ${regToSave.clientId} added.` });
+        } else {
+          toast({ title: "Error", description: res.error, variant: "destructive" });
+          setIsSubmitting(false);
+          return;
+        }
       }
-    } else {
-      const regToSave: CallbackRegistration = {
-        id: Math.random().toString(36).substring(7),
-        ...formState as CallbackRegistration,
-        createdAt: new Date().toISOString()
-      };
-      const res = PersistenceEngine.saveCallback(regToSave);
-      if (res.success) {
-        toast({ title: "Registration Successful", description: `Callback for ${regToSave.clientId} added.` });
-      } else {
-        toast({ title: "Persistence Error", description: res.error, variant: "destructive" });
-        return;
-      }
-    }
 
-    setCallbacks(PersistenceEngine.getCallbacks());
-    setIsDialogOpen(false);
-    resetForm();
+      setCallbacks(PersistenceEngine.getCallbacks());
+      setIsDialogOpen(false);
+      resetForm();
+    } catch (e) {
+      toast({ title: "Network Error", description: "Failed to communicate with API.", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDelete = (id: string) => {
-    PersistenceEngine.deleteCallback(id);
+  const handleDelete = async (id: string) => {
+    await PersistenceEngine.deleteCallback(id);
     setCallbacks(PersistenceEngine.getCallbacks());
     toast({ title: "Callback Removed", description: "The registration has been deleted." });
   };
@@ -194,7 +204,10 @@ export default function CallbacksPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" onClick={handleSaveCallback}>{editingCallback ? "Save Changes" : "Register Integration"}</Button>
+              <Button type="submit" onClick={handleSaveCallback} disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {editingCallback ? "Save Changes" : "Register Integration"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

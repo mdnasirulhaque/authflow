@@ -45,12 +45,13 @@ import {
 } from "@/components/ui/tooltip";
 import { PersistenceEngine } from "@/lib/persistence";
 import { Policy, WorkflowRule, ApproverRole } from "@/lib/types";
-import { Plus, Trash2, Settings, Info, Calendar, User, Pencil } from "lucide-react";
+import { Plus, Trash2, Settings, Info, Calendar, User, Pencil, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function PoliciesPage() {
   const [policies, setPolicies] = React.useState<Policy[]>([]);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [editingPolicy, setEditingPolicy] = React.useState<Policy | null>(null);
   const { toast } = useToast();
 
@@ -83,7 +84,7 @@ export default function PoliciesPage() {
     setIsDialogOpen(true);
   };
 
-  const handleSavePolicy = () => {
+  const handleSavePolicy = async () => {
     if (!formState.id || !formState.name || !formState.workflowRule || !formState.csiId) {
       toast({ 
         title: "Validation Error", 
@@ -93,42 +94,50 @@ export default function PoliciesPage() {
       return;
     }
 
+    setIsSubmitting(true);
     const session = localStorage.getItem("authflow_session");
     const user = session ? JSON.parse(session) : { soeid: "SYSTEM" };
     const now = new Date().toISOString();
 
-    if (editingPolicy) {
-      const updatedPolicy: Policy = {
-        ...editingPolicy,
-        ...formState as Policy,
-        updatedAt: now,
-        updatedBy: user.soeid,
-      };
-      PersistenceEngine.updatePolicy(updatedPolicy);
-      toast({ title: "Policy Updated", description: `Successfully updated ${updatedPolicy.id}.` });
-    } else {
-      const newPolicy: Policy = {
-        ...formState as Policy,
-        createdAt: now,
-        createdBy: user.soeid,
-        updatedAt: now,
-        updatedBy: user.soeid,
-      };
-      const success = PersistenceEngine.savePolicy(newPolicy);
-      if (!success) {
-        toast({ title: "Duplicate ID", description: "Policy ID must be unique.", variant: "destructive" });
-        return;
+    try {
+      if (editingPolicy) {
+        const updatedPolicy: Policy = {
+          ...editingPolicy,
+          ...formState as Policy,
+          updatedAt: now,
+          updatedBy: user.soeid,
+        };
+        await PersistenceEngine.updatePolicy(updatedPolicy);
+        toast({ title: "Policy Updated", description: `Successfully updated ${updatedPolicy.id}.` });
+      } else {
+        const newPolicy: Policy = {
+          ...formState as Policy,
+          createdAt: now,
+          createdBy: user.soeid,
+          updatedAt: now,
+          updatedBy: user.soeid,
+        };
+        const success = await PersistenceEngine.savePolicy(newPolicy);
+        if (!success) {
+          toast({ title: "Duplicate ID", description: "Policy ID must be unique.", variant: "destructive" });
+          setIsSubmitting(false);
+          return;
+        }
+        toast({ title: "Policy Created", description: `Successfully added ${newPolicy.id}.` });
       }
-      toast({ title: "Policy Created", description: `Successfully added ${newPolicy.id}.` });
-    }
 
-    setPolicies(PersistenceEngine.getPolicies());
-    setIsDialogOpen(false);
-    resetForm();
+      setPolicies(PersistenceEngine.getPolicies());
+      setIsDialogOpen(false);
+      resetForm();
+    } catch (e) {
+      toast({ title: "Error", description: "Failed to save policy.", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDelete = (id: string) => {
-    PersistenceEngine.deletePolicy(id);
+  const handleDelete = async (id: string) => {
+    await PersistenceEngine.deletePolicy(id);
     setPolicies(PersistenceEngine.getPolicies());
     toast({ title: "Policy Deleted", description: "Configuration removed successfully." });
   };
@@ -231,7 +240,10 @@ export default function PoliciesPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" onClick={handleSavePolicy}>{editingPolicy ? "Save Changes" : "Save Policy"}</Button>
+              <Button type="submit" onClick={handleSavePolicy} disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {editingPolicy ? "Save Changes" : "Save Policy"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
