@@ -1,22 +1,36 @@
 import { NextResponse } from 'next/server';
 import { Policy } from '@/lib/types';
 
-// In a real app, this would be a database. 
-// For this mock, we return static data or handle requests.
+// Mock in-memory storage for the prototype session
+const MOCK_POLICIES: Policy[] = [
+  {
+    id: "POL_STD_01",
+    name: "Standard Application",
+    description: "Default approval flow for internal apps",
+    workflowRule: "single",
+    roles: ["Application Manager"],
+    csiId: "100201",
+    createdAt: new Date().toISOString(),
+    createdBy: "SYSTEM",
+    updatedAt: new Date().toISOString(),
+    updatedBy: "SYSTEM"
+  }
+];
+
 export const GET = async () => {
   return NextResponse.json({
     success: true,
-    data: [] // Initial mock state
+    data: MOCK_POLICIES
   });
 };
 
 export const POST = async (request: Request) => {
   try {
     const policy = await request.json() as Policy;
-    // Mock success response
+    // In a real scenario, this would persist to Firestore
     return NextResponse.json({
       success: true,
-      message: `Policy ${policy.id} created successfully (Mock)`,
+      message: `Policy ${policy.id} created successfully`,
       data: policy
     });
   } catch (error) {

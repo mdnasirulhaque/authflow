@@ -2,20 +2,35 @@
 
 import * as React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, Link2, Settings2, ArrowUpRight, Zap } from "lucide-react";
-import { PersistenceEngine } from "@/lib/persistence";
+import { Activity, Link2, Settings2, ArrowUpRight, Zap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const Home = () => {
-  const [stats, setStats] = React.useState({ policies: 0, callbacks: 0 });
+  const [stats, setStats] = React.useState({ policies: 0, callbacks: 0, latency: '...', requests: '...' });
+  const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    setStats({
-      policies: PersistenceEngine.getPolicies().length,
-      callbacks: PersistenceEngine.getCallbacks().length
-    });
+    const fetchStats = async () => {
+      try {
+        const res = await fetch('/api/stats');
+        const json = await res.json();
+        if (json.success) {
+          setStats({
+            policies: json.data.policies,
+            callbacks: json.data.callbacks,
+            latency: json.data.latency,
+            requests: json.data.requests24h
+          });
+        }
+      } catch (e) {
+        console.error("Failed to fetch dashboard stats", e);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchStats();
   }, []);
 
   const cards = [
@@ -40,7 +55,7 @@ const Home = () => {
     {
       title: "Gateway Status",
       value: "Healthy",
-      description: "API response latency: 42ms",
+      description: `API response latency: ${stats.latency}`,
       icon: Zap,
       href: "#",
       color: "text-green-500",
@@ -48,7 +63,7 @@ const Home = () => {
     },
     {
       title: "Requests (24h)",
-      value: "1.2k",
+      value: stats.requests,
       description: "+12% from yesterday",
       icon: Activity,
       href: "#",
@@ -76,7 +91,9 @@ const Home = () => {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{card.value}</div>
+              <div className="text-2xl font-bold">
+                {isLoading ? <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /> : card.value}
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {card.description}
               </p>
@@ -112,23 +129,19 @@ const Home = () => {
 
         <Card className="col-span-1">
           <CardHeader>
-            <CardTitle>Recent Configuration</CardTitle>
-            <CardDescription>Newest policies and callback registrations.</CardDescription>
+            <CardTitle>API Integration</CardTitle>
+            <CardDescription>The system is currently communicating with the Mock API Layer.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {stats.policies === 0 && stats.callbacks === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed rounded-lg">
-                  <p className="text-sm text-muted-foreground">No configurations found yet.</p>
-                  <Button asChild variant="link" size="sm">
-                    <Link href="/policies">Create your first policy</Link>
-                  </Button>
-                </div>
-              ) : (
-                <div className="text-sm text-muted-foreground italic">
-                  Persistence Engine is active. Local data detected.
-                </div>
-              )}
+              <div className="flex items-center gap-3 p-3 rounded-md bg-primary/5 border border-primary/10">
+                <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-xs font-medium text-primary uppercase tracking-wider">Direct API Connected</span>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Persistence Engine has been decommissioned. All dashboard cards and lists are now populated via asynchronous 
+                Next.js API route fetches to simulate real-world enterprise integration.
+              </p>
             </div>
           </CardContent>
         </Card>

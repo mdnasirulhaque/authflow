@@ -43,13 +43,13 @@ import {
   TooltipProvider, 
   TooltipTrigger 
 } from "@/components/ui/tooltip";
-import { PersistenceEngine } from "@/lib/persistence";
 import { Policy, WorkflowRule, ApproverRole } from "@/lib/types";
 import { Plus, Trash2, Settings, Info, Calendar, User, Pencil, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const PoliciesPage = () => {
   const [policies, setPolicies] = React.useState<Policy[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [editingPolicy, setEditingPolicy] = React.useState<Policy | null>(null);
@@ -64,9 +64,24 @@ const PoliciesPage = () => {
     csiId: ""
   });
 
+  const fetchPolicies = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch('/api/policies');
+      const json = await res.json();
+      if (json.success) {
+        setPolicies(json.data);
+      }
+    } catch (e) {
+      toast({ title: "API Error", description: "Could not load policies from server.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
   React.useEffect(() => {
-    setPolicies(PersistenceEngine.getPolicies());
-  }, []);
+    fetchPolicies();
+  }, [fetchPolicies]);
 
   const resetForm = () => {
     setFormState({ id: "", name: "", description: "", workflowRule: "single", roles: [], csiId: "" });
@@ -88,7 +103,7 @@ const PoliciesPage = () => {
     if (!formState.id || !formState.name || !formState.workflowRule || !formState.csiId) {
       toast({ 
         title: "Validation Error", 
-        description: "Please fill in all mandatory fields including CSI ID.", 
+        description: "Please fill in all mandatory fields.", 
         variant: "destructive" 
       });
       return;
@@ -100,46 +115,50 @@ const PoliciesPage = () => {
     const now = new Date().toISOString();
 
     try {
-      if (editingPolicy) {
-        const updatedPolicy: Policy = {
-          ...editingPolicy,
-          ...formState as Policy,
-          updatedAt: now,
-          updatedBy: user.soeid,
-        };
-        await PersistenceEngine.updatePolicy(updatedPolicy);
-        toast({ title: "Policy Updated", description: `Successfully updated ${updatedPolicy.id}.` });
-      } else {
-        const newPolicy: Policy = {
-          ...formState as Policy,
-          createdAt: now,
-          createdBy: user.soeid,
-          updatedAt: now,
-          updatedBy: user.soeid,
-        };
-        const success = await PersistenceEngine.savePolicy(newPolicy);
-        if (!success) {
-          toast({ title: "Duplicate ID", description: "Policy ID must be unique.", variant: "destructive" });
-          setIsSubmitting(false);
-          return;
-        }
-        toast({ title: "Policy Created", description: `Successfully added ${newPolicy.id}.` });
-      }
+      const url = editingPolicy ? `/api/policies/${editingPolicy.id}` : '/api/policies';
+      const method = editingPolicy ? 'PUT' : 'POST';
+      
+      const policyData: Policy = {
+        ...(editingPolicy || {}),
+        ...formState as Policy,
+        updatedAt: now,
+        updatedBy: user.soeid,
+        ...(editingPolicy ? {} : { createdAt: now, createdBy: user.soeid })
+      };
 
-      setPolicies(PersistenceEngine.getPolicies());
-      setIsDialogOpen(false);
-      resetForm();
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(policyData)
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        toast({ title: editingPolicy ? "Policy Updated" : "Policy Created", description: json.message });
+        setIsDialogOpen(false);
+        resetForm();
+        fetchPolicies();
+      } else {
+        toast({ title: "Error", description: json.error, variant: "destructive" });
+      }
     } catch (e) {
-      toast({ title: "Error", description: "Failed to save policy.", variant: "destructive" });
+      toast({ title: "Network Error", description: "Failed to communicate with API.", variant: "destructive" });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    await PersistenceEngine.deletePolicy(id);
-    setPolicies(PersistenceEngine.getPolicies());
-    toast({ title: "Policy Deleted", description: "Configuration removed successfully." });
+    try {
+      const res = await fetch(`/api/policies/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        toast({ title: "Policy Deleted", description: "Configuration removed successfully." });
+        fetchPolicies();
+      }
+    } catch (e) {
+      toast({ title: "Error", description: "Failed to delete policy.", variant: "destructive" });
+    }
   };
 
   const toggleRole = (role: ApproverRole) => {
@@ -156,7 +175,7 @@ const PoliciesPage = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Policies</h1>
-          <p className="text-muted-foreground">Manage approval rules and workflow definitions for enterprise systems.</p>
+          <p className="text-muted-foreground">Manage approval rules via API integration.</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open);
@@ -172,7 +191,7 @@ const PoliciesPage = () => {
             <DialogHeader>
               <DialogTitle>{editingPolicy ? "Edit Policy" : "Define New Policy"}</DialogTitle>
               <DialogDescription>
-                Policies define how approval requests are routed and who is authorized to act.
+                Changes will be persisted directly to the backend API.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-6 py-4">
@@ -255,7 +274,7 @@ const PoliciesPage = () => {
             <Settings className="h-4 w-4 text-primary" />
             Policy Repository
           </CardTitle>
-          <CardDescription>Comprehensive list of all registered approval policies and audit metadata.</CardDescription>
+          <CardDescription>Policies are fetched asynchronously from the API.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -271,10 +290,16 @@ const PoliciesPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {policies.length === 0 ? (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-10">
+                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                  </TableCell>
+                </TableRow>
+              ) : policies.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
-                    No policies defined. Click "New Policy" to start.
+                    No policies found in API.
                   </TableCell>
                 </TableRow>
               ) : (

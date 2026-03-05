@@ -36,7 +36,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { PersistenceEngine } from "@/lib/persistence";
 import { CallbackRegistration, Policy } from "@/lib/types";
 import { Plus, Trash2, Link2, Pencil, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 const CallbacksPage = () => {
   const [callbacks, setCallbacks] = React.useState<CallbackRegistration[]>([]);
   const [policies, setPolicies] = React.useState<Policy[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [editingCallback, setEditingCallback] = React.useState<CallbackRegistration | null>(null);
@@ -56,10 +56,29 @@ const CallbacksPage = () => {
     csiId: ""
   });
 
+  const fetchData = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [cbRes, polRes] = await Promise.all([
+        fetch('/api/callbacks'),
+        fetch('/api/policies')
+      ]);
+      
+      const cbJson = await cbRes.json();
+      const polJson = await polRes.json();
+      
+      if (cbJson.success) setCallbacks(cbJson.data);
+      if (polJson.success) setPolicies(polJson.data);
+    } catch (e) {
+      toast({ title: "API Error", description: "Failed to fetch registrations.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
   React.useEffect(() => {
-    setCallbacks(PersistenceEngine.getCallbacks());
-    setPolicies(PersistenceEngine.getPolicies());
-  }, []);
+    fetchData();
+  }, [fetchData]);
 
   const resetForm = () => {
     setFormState({ clientId: "", policyId: "", callbackUrl: "", csiId: "" });
@@ -85,38 +104,28 @@ const CallbacksPage = () => {
 
     setIsSubmitting(true);
     try {
-      if (editingCallback) {
-        const regToSave: CallbackRegistration = {
+      const url = editingCallback ? `/api/callbacks/${editingCallback.id}` : '/api/callbacks';
+      const method = editingCallback ? 'PUT' : 'POST';
+      
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           ...editingCallback,
-          ...formState as CallbackRegistration,
-        };
-        const res = await PersistenceEngine.updateCallback(regToSave);
-        if (res.success) {
-          toast({ title: "Registration Updated", description: `Callback for ${regToSave.clientId} updated.` });
-        } else {
-          toast({ title: "Error", description: res.error, variant: "destructive" });
-          setIsSubmitting(false);
-          return;
-        }
-      } else {
-        const regToSave: CallbackRegistration = {
-          id: Math.random().toString(36).substring(7),
-          ...formState as CallbackRegistration,
-          createdAt: new Date().toISOString()
-        };
-        const res = await PersistenceEngine.saveCallback(regToSave);
-        if (res.success) {
-          toast({ title: "Registration Successful", description: `Callback for ${regToSave.clientId} added.` });
-        } else {
-          toast({ title: "Error", description: res.error, variant: "destructive" });
-          setIsSubmitting(false);
-          return;
-        }
-      }
+          ...formState,
+          createdAt: editingCallback?.createdAt || new Date().toISOString()
+        })
+      });
 
-      setCallbacks(PersistenceEngine.getCallbacks());
-      setIsDialogOpen(false);
-      resetForm();
+      const json = await res.json();
+      if (json.success) {
+        toast({ title: "Success", description: json.message });
+        setIsDialogOpen(false);
+        resetForm();
+        fetchData();
+      } else {
+        toast({ title: "Error", description: json.error, variant: "destructive" });
+      }
     } catch (e) {
       toast({ title: "Network Error", description: "Failed to communicate with API.", variant: "destructive" });
     } finally {
@@ -125,9 +134,16 @@ const CallbacksPage = () => {
   };
 
   const handleDelete = async (id: string) => {
-    await PersistenceEngine.deleteCallback(id);
-    setCallbacks(PersistenceEngine.getCallbacks());
-    toast({ title: "Callback Removed", description: "The registration has been deleted." });
+    try {
+      const res = await fetch(`/api/callbacks/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        toast({ title: "Registration Removed", description: "Deleted successfully." });
+        fetchData();
+      }
+    } catch (e) {
+      toast({ title: "Error", description: "Failed to delete callback.", variant: "destructive" });
+    }
   };
 
   return (
@@ -135,7 +151,7 @@ const CallbacksPage = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Callbacks</h1>
-          <p className="text-muted-foreground">Configure webhooks and relay URLs for approval notifications.</p>
+          <p className="text-muted-foreground">Manage relay endpoints via API integration.</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open);
@@ -151,7 +167,7 @@ const CallbacksPage = () => {
             <DialogHeader>
               <DialogTitle>{editingCallback ? "Edit Registration" : "System Registration"}</DialogTitle>
               <DialogDescription>
-                Register your application's client ID and associate it with a specific approval policy.
+                Associate your system with an approval policy via direct API call.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-6 py-4">
@@ -213,19 +229,6 @@ const CallbacksPage = () => {
         </Dialog>
       </div>
 
-      {policies.length === 0 && (
-        <Card className="border-orange-200 bg-orange-50/50">
-          <CardHeader className="py-4">
-            <CardTitle className="text-sm font-semibold flex items-center gap-2 text-orange-700">
-              Action Required
-            </CardTitle>
-            <CardDescription className="text-orange-600/80">
-              You must create at least one Policy before registering a Callback integration.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
-
       <Card>
         <CardHeader className="pb-0">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
@@ -245,10 +248,16 @@ const CallbacksPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {callbacks.length === 0 ? (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-10">
+                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                  </TableCell>
+                </TableRow>
+              ) : callbacks.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-10 text-muted-foreground">
-                    No callback systems registered.
+                    No callback systems found in API.
                   </TableCell>
                 </TableRow>
               ) : (
