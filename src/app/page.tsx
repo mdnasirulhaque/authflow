@@ -1,12 +1,12 @@
-
 "use client";
 
 import * as React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Activity, Link2, Settings2, ArrowUpRight, Zap } from "lucide-react";
+import { Activity, Link2, Settings2, ArrowUpRight, Zap } from "lucide-react";
 import { PersistenceEngine } from "@/lib/persistence";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
   const [stats, setStats] = React.useState({ policies: 0, callbacks: 0 });
@@ -136,5 +136,3 @@ export default function Home() {
     </div>
   );
 }
-
-import { cn } from "@/lib/utils";
