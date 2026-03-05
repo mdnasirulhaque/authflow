@@ -38,8 +38,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background text-foreground">
         <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-          <SidebarHeader className="p-4">
-            <div className="flex items-center gap-3">
+          <SidebarHeader className="p-2">
+            <div className="flex items-center gap-3 px-1">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Shield className="h-5 w-5" />
               </div>
@@ -58,23 +58,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     isActive={pathname === item.href}
                     tooltip={item.name}
                     className={cn(
-                      "group flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
+                      "transition-colors",
                       pathname === item.href 
                         ? "bg-sidebar-accent text-sidebar-accent-foreground" 
                         : "hover:bg-sidebar-accent/50"
                     )}
                   >
                     <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span className="font-medium group-data-[state=collapsed]:hidden">{item.name}</span>
+                      <item.icon />
+                      <span className="group-data-[state=collapsed]:hidden">{item.name}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarContent>
-          <SidebarFooter className="p-4">
-            <div className="rounded-lg bg-sidebar-border/30 p-3 group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:flex group-data-[state=collapsed]:items-center group-data-[state=collapsed]:justify-center">
+          <SidebarFooter className="p-2">
+            <div className="rounded-lg bg-sidebar-border/30 p-2 group-data-[state=collapsed]:flex group-data-[state=collapsed]:items-center group-data-[state=collapsed]:justify-center">
               <div className="group-data-[state=collapsed]:hidden">
                 <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-bold">Status</p>
                 <div className="mt-1 flex items-center gap-2">
