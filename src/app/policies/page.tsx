@@ -48,7 +48,7 @@ import { Policy, WorkflowRule, ApproverRole } from "@/lib/types";
 import { Plus, Trash2, Settings, Info, Calendar, User, Pencil, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-export default function PoliciesPage() {
+const PoliciesPage = () => {
   const [policies, setPolicies] = React.useState<Policy[]>([]);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -366,4 +366,6 @@ export default function PoliciesPage() {
       </Card>
     </div>
   );
-}
+};
+
+export default PoliciesPage;

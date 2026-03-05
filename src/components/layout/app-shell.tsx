@@ -42,7 +42,7 @@ const NAV_ITEMS = [
   { name: "Callbacks", href: "/callbacks", icon: Link2 },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(null);
@@ -190,4 +190,4 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     </SidebarProvider>
   );
-}
+};

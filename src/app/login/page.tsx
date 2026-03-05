@@ -23,7 +23,7 @@ import {
 import { Shield, Lock } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 
-export default function LoginPage() {
+const LoginPage = () => {
   const router = useRouter();
   const [region, setRegion] = React.useState("APAC");
   const [soeid, setSoeid] = React.useState("");
@@ -124,4 +124,6 @@ export default function LoginPage() {
       </Card>
     </div>
   );
-}
+};
+
+export default LoginPage;

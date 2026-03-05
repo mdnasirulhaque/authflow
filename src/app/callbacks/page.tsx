@@ -41,7 +41,7 @@ import { CallbackRegistration, Policy } from "@/lib/types";
 import { Plus, Trash2, Link2, Pencil, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-export default function CallbacksPage() {
+const CallbacksPage = () => {
   const [callbacks, setCallbacks] = React.useState<CallbackRegistration[]>([]);
   const [policies, setPolicies] = React.useState<Policy[]>([]);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
@@ -291,4 +291,6 @@ export default function CallbacksPage() {
       </Card>
     </div>
   );
-}
+};
+
+export default CallbacksPage;

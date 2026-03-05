@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { CallbackRegistration } from '@/lib/types';
 
-export async function GET() {
+export const GET = async () => {
   return NextResponse.json({
     success: true,
     data: []
   });
-}
+};
 
-export async function POST(request: Request) {
+export const POST = async (request: Request) => {
   try {
     const callback = await request.json() as CallbackRegistration;
     return NextResponse.json({
@@ -19,4 +19,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Failed to register callback' }, { status: 400 });
   }
-}
+};

@@ -9,7 +9,7 @@ interface LogoProps {
   variant?: "default" | "large";
 }
 
-export function Logo({ className, iconClassName, variant = "default" }: LogoProps) {
+export const Logo = ({ className, iconClassName, variant = "default" }: LogoProps) => {
   const containerClasses = variant === "large" 
     ? "h-16 w-16 rounded-2xl p-4 shadow-2xl shadow-primary/30" 
     : "h-8 w-8 rounded-lg p-1.5 shadow-lg shadow-primary/20";
@@ -25,4 +25,4 @@ export function Logo({ className, iconClassName, variant = "default" }: LogoProp
       <Shield className={cn(iconClasses, iconClassName)} />
     </div>
   );
-}
+};

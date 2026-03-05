@@ -3,14 +3,14 @@ import { Policy } from '@/lib/types';
 
 // In a real app, this would be a database. 
 // For this mock, we return static data or handle requests.
-export async function GET() {
+export const GET = async () => {
   return NextResponse.json({
     success: true,
     data: [] // Initial mock state
   });
-}
+};
 
-export async function POST(request: Request) {
+export const POST = async (request: Request) => {
   try {
     const policy = await request.json() as Policy;
     // Mock success response
@@ -22,4 +22,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Failed to create policy' }, { status: 400 });
   }
-}
+};

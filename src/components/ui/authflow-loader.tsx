@@ -4,7 +4,7 @@ import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 
-export function AuthFlowLoader() {
+export const AuthFlowLoader = () => {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground animate-in fade-in duration-500">
       <div className="relative flex items-center justify-center">
@@ -45,4 +45,4 @@ export function AuthFlowLoader() {
       </div>
     </div>
   );
-}
+};

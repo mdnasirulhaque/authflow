@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ApprovalRequest, ApprovalResponse } from '@/lib/types';
 
-export async function POST(request: Request) {
+export const POST = async (request: Request) => {
   try {
     const body = await request.json() as ApprovalRequest;
 
@@ -28,4 +28,4 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-}
+};

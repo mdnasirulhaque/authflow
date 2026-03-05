@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-export default function Home() {
+const Home = () => {
   const [stats, setStats] = React.useState({ policies: 0, callbacks: 0 });
 
   React.useEffect(() => {
@@ -135,4 +135,6 @@ export default function Home() {
       </div>
     </div>
   );
-}
+};
+
+export default Home;
