@@ -19,6 +19,15 @@ export const PersistenceEngine = {
     return true;
   },
 
+  updatePolicy: (policy: Policy): boolean => {
+    const policies = PersistenceEngine.getPolicies();
+    const index = policies.findIndex(p => p.id === policy.id);
+    if (index === -1) return false;
+    policies[index] = policy;
+    localStorage.setItem(POLICIES_KEY, JSON.stringify(policies));
+    return true;
+  },
+
   deletePolicy: (id: string) => {
     const policies = PersistenceEngine.getPolicies();
     const filtered = policies.filter(p => p.id !== id);
@@ -36,19 +45,27 @@ export const PersistenceEngine = {
     const callbacks = PersistenceEngine.getCallbacks();
     const policies = PersistenceEngine.getPolicies();
 
-    // Validate uniqueness of clientId
     if (callbacks.some(c => c.clientId === reg.clientId)) {
       return { success: false, error: 'Client ID must be unique' };
     }
 
-    // Validate policy exists
     if (!policies.some(p => p.id === reg.policyId)) {
       return { success: false, error: 'Selected Policy ID does not exist' };
     }
 
     callbacks.push(reg);
     localStorage.setItem(CALLBACKS_KEY, JSON.stringify(callbacks));
-    return { success: false };
+    return { success: true };
+  },
+
+  updateCallback: (reg: CallbackRegistration): { success: boolean; error?: string } => {
+    const callbacks = PersistenceEngine.getCallbacks();
+    const index = callbacks.findIndex(c => c.id === reg.id);
+    if (index === -1) return { success: false, error: 'Registration not found' };
+
+    callbacks[index] = reg;
+    localStorage.setItem(CALLBACKS_KEY, JSON.stringify(callbacks));
+    return { success: true };
   },
 
   deleteCallback: (id: string) => {

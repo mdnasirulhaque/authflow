@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -39,16 +38,17 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PersistenceEngine } from "@/lib/persistence";
 import { CallbackRegistration, Policy } from "@/lib/types";
-import { Plus, Trash2, Link2, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Link2, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function CallbacksPage() {
   const [callbacks, setCallbacks] = React.useState<CallbackRegistration[]>([]);
   const [policies, setPolicies] = React.useState<Policy[]>([]);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [editingCallback, setEditingCallback] = React.useState<CallbackRegistration | null>(null);
   const { toast } = useToast();
 
-  const [newReg, setNewReg] = React.useState<Partial<CallbackRegistration>>({
+  const [formState, setFormState] = React.useState<Partial<CallbackRegistration>>({
     clientId: "",
     policyId: "",
     callbackUrl: "",
@@ -60,27 +60,58 @@ export default function CallbacksPage() {
     setPolicies(PersistenceEngine.getPolicies());
   }, []);
 
-  const handleAddCallback = () => {
-    if (!newReg.clientId || !newReg.policyId || !newReg.callbackUrl || !newReg.csiId) {
+  const resetForm = () => {
+    setFormState({ clientId: "", policyId: "", callbackUrl: "", csiId: "" });
+    setEditingCallback(null);
+  };
+
+  const handleOpenDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const handleEditClick = (cb: CallbackRegistration) => {
+    setEditingCallback(cb);
+    setFormState({ ...cb });
+    setIsDialogOpen(true);
+  };
+
+  const handleSaveCallback = () => {
+    if (!formState.clientId || !formState.policyId || !formState.callbackUrl || !formState.csiId) {
       toast({ title: "Validation Error", description: "All fields are mandatory.", variant: "destructive" });
       return;
     }
 
-    const regToSave: CallbackRegistration = {
-      id: Math.random().toString(36).substring(7),
-      ...newReg as CallbackRegistration,
-      createdAt: new Date().toISOString()
-    };
-
-    const res = PersistenceEngine.saveCallback(regToSave);
-    if (!res.error) {
-      setCallbacks(PersistenceEngine.getCallbacks());
-      setIsDialogOpen(false);
-      setNewReg({ clientId: "", policyId: "", callbackUrl: "", csiId: "" });
-      toast({ title: "Registration Successful", description: `Callback for ${regToSave.clientId} added.` });
+    if (editingCallback) {
+      const regToSave: CallbackRegistration = {
+        ...editingCallback,
+        ...formState as CallbackRegistration,
+      };
+      const res = PersistenceEngine.updateCallback(regToSave);
+      if (res.success) {
+        toast({ title: "Registration Updated", description: `Callback for ${regToSave.clientId} updated.` });
+      } else {
+        toast({ title: "Persistence Error", description: res.error, variant: "destructive" });
+        return;
+      }
     } else {
-      toast({ title: "Persistence Error", description: res.error, variant: "destructive" });
+      const regToSave: CallbackRegistration = {
+        id: Math.random().toString(36).substring(7),
+        ...formState as CallbackRegistration,
+        createdAt: new Date().toISOString()
+      };
+      const res = PersistenceEngine.saveCallback(regToSave);
+      if (res.success) {
+        toast({ title: "Registration Successful", description: `Callback for ${regToSave.clientId} added.` });
+      } else {
+        toast({ title: "Persistence Error", description: res.error, variant: "destructive" });
+        return;
+      }
     }
+
+    setCallbacks(PersistenceEngine.getCallbacks());
+    setIsDialogOpen(false);
+    resetForm();
   };
 
   const handleDelete = (id: string) => {
@@ -96,16 +127,19 @@ export default function CallbacksPage() {
           <h1 className="text-3xl font-bold tracking-tight">Callbacks</h1>
           <p className="text-muted-foreground">Configure webhooks and relay URLs for approval notifications.</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) resetForm();
+        }}>
           <DialogTrigger asChild>
-            <Button className="btn-hover-effect" disabled={policies.length === 0}>
+            <Button className="btn-hover-effect" disabled={policies.length === 0} onClick={handleOpenDialog}>
               <Plus className="mr-2 h-4 w-4" />
               Register Callback
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>System Registration</DialogTitle>
+              <DialogTitle>{editingCallback ? "Edit Registration" : "System Registration"}</DialogTitle>
               <DialogDescription>
                 Register your application's client ID and associate it with a specific approval policy.
               </DialogDescription>
@@ -117,8 +151,9 @@ export default function CallbacksPage() {
                   id="clientId" 
                   placeholder="APP_CORP_01" 
                   className="col-span-3 font-mono" 
-                  value={newReg.clientId}
-                  onChange={(e) => setNewReg({...newReg, clientId: e.target.value})}
+                  value={formState.clientId}
+                  onChange={(e) => setFormState({...formState, clientId: e.target.value})}
+                  disabled={!!editingCallback}
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
@@ -127,15 +162,15 @@ export default function CallbacksPage() {
                   id="csiId" 
                   placeholder="234567" 
                   className="col-span-3" 
-                  value={newReg.csiId}
-                  onChange={(e) => setNewReg({...newReg, csiId: e.target.value})}
+                  value={formState.csiId}
+                  onChange={(e) => setFormState({...formState, csiId: e.target.value})}
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="policyId" className="text-right">Policy ID</Label>
                 <Select 
-                  onValueChange={(v) => setNewReg({...newReg, policyId: v})}
-                  value={newReg.policyId}
+                  onValueChange={(v) => setFormState({...formState, policyId: v})}
+                  value={formState.policyId}
                 >
                   <SelectTrigger className="col-span-3">
                     <SelectValue placeholder="Select existing policy" />
@@ -153,13 +188,13 @@ export default function CallbacksPage() {
                   id="url" 
                   placeholder="https://api.myapp.com/callback" 
                   className="col-span-3" 
-                  value={newReg.callbackUrl}
-                  onChange={(e) => setNewReg({...newReg, callbackUrl: e.target.value})}
+                  value={formState.callbackUrl}
+                  onChange={(e) => setFormState({...formState, callbackUrl: e.target.value})}
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" onClick={handleAddCallback}>Register Integration</Button>
+              <Button type="submit" onClick={handleSaveCallback}>{editingCallback ? "Save Changes" : "Register Integration"}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -215,9 +250,24 @@ export default function CallbacksPage() {
                       <span className="text-xs font-mono">{cb.callbackUrl}</span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(cb.id)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleEditClick(cb)} 
+                          className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDelete(cb.id)} 
+                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))

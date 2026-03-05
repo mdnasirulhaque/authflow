@@ -45,15 +45,16 @@ import {
 } from "@/components/ui/tooltip";
 import { PersistenceEngine } from "@/lib/persistence";
 import { Policy, WorkflowRule, ApproverRole } from "@/lib/types";
-import { Plus, Trash2, Settings, Info, Calendar, User } from "lucide-react";
+import { Plus, Trash2, Settings, Info, Calendar, User, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function PoliciesPage() {
   const [policies, setPolicies] = React.useState<Policy[]>([]);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [editingPolicy, setEditingPolicy] = React.useState<Policy | null>(null);
   const { toast } = useToast();
 
-  const [newPolicy, setNewPolicy] = React.useState<Partial<Policy>>({
+  const [formState, setFormState] = React.useState<Partial<Policy>>({
     id: "",
     name: "",
     description: "",
@@ -66,8 +67,24 @@ export default function PoliciesPage() {
     setPolicies(PersistenceEngine.getPolicies());
   }, []);
 
-  const handleAddPolicy = () => {
-    if (!newPolicy.id || !newPolicy.name || !newPolicy.workflowRule || !newPolicy.csiId) {
+  const resetForm = () => {
+    setFormState({ id: "", name: "", description: "", workflowRule: "single", roles: [], csiId: "" });
+    setEditingPolicy(null);
+  };
+
+  const handleOpenDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const handleEditClick = (policy: Policy) => {
+    setEditingPolicy(policy);
+    setFormState({ ...policy });
+    setIsDialogOpen(true);
+  };
+
+  const handleSavePolicy = () => {
+    if (!formState.id || !formState.name || !formState.workflowRule || !formState.csiId) {
       toast({ 
         title: "Validation Error", 
         description: "Please fill in all mandatory fields including CSI ID.", 
@@ -80,23 +97,34 @@ export default function PoliciesPage() {
     const user = session ? JSON.parse(session) : { soeid: "SYSTEM" };
     const now = new Date().toISOString();
 
-    const policyToSave: Policy = {
-      ...newPolicy as Policy,
-      createdAt: now,
-      createdBy: user.soeid,
-      updatedAt: now,
-      updatedBy: user.soeid,
-    };
-
-    const success = PersistenceEngine.savePolicy(policyToSave);
-    if (success) {
-      setPolicies(PersistenceEngine.getPolicies());
-      setIsDialogOpen(false);
-      setNewPolicy({ id: "", name: "", description: "", workflowRule: "single", roles: [], csiId: "" });
-      toast({ title: "Policy Created", description: `Successfully added ${policyToSave.id}.` });
+    if (editingPolicy) {
+      const updatedPolicy: Policy = {
+        ...editingPolicy,
+        ...formState as Policy,
+        updatedAt: now,
+        updatedBy: user.soeid,
+      };
+      PersistenceEngine.updatePolicy(updatedPolicy);
+      toast({ title: "Policy Updated", description: `Successfully updated ${updatedPolicy.id}.` });
     } else {
-      toast({ title: "Duplicate ID", description: "Policy ID must be unique.", variant: "destructive" });
+      const newPolicy: Policy = {
+        ...formState as Policy,
+        createdAt: now,
+        createdBy: user.soeid,
+        updatedAt: now,
+        updatedBy: user.soeid,
+      };
+      const success = PersistenceEngine.savePolicy(newPolicy);
+      if (!success) {
+        toast({ title: "Duplicate ID", description: "Policy ID must be unique.", variant: "destructive" });
+        return;
+      }
+      toast({ title: "Policy Created", description: `Successfully added ${newPolicy.id}.` });
     }
+
+    setPolicies(PersistenceEngine.getPolicies());
+    setIsDialogOpen(false);
+    resetForm();
   };
 
   const handleDelete = (id: string) => {
@@ -106,11 +134,11 @@ export default function PoliciesPage() {
   };
 
   const toggleRole = (role: ApproverRole) => {
-    const currentRoles = newPolicy.roles || [];
+    const currentRoles = formState.roles || [];
     if (currentRoles.includes(role)) {
-      setNewPolicy({ ...newPolicy, roles: currentRoles.filter(r => r !== role) });
+      setFormState({ ...formState, roles: currentRoles.filter(r => r !== role) });
     } else {
-      setNewPolicy({ ...newPolicy, roles: [...currentRoles, role] });
+      setFormState({ ...formState, roles: [...currentRoles, role] });
     }
   };
 
@@ -121,16 +149,19 @@ export default function PoliciesPage() {
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Policies</h1>
           <p className="text-muted-foreground">Manage approval rules and workflow definitions for enterprise systems.</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) resetForm();
+        }}>
           <DialogTrigger asChild>
-            <Button className="btn-hover-effect">
+            <Button className="btn-hover-effect" onClick={handleOpenDialog}>
               <Plus className="mr-2 h-4 w-4" />
               New Policy
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>Define New Policy</DialogTitle>
+              <DialogTitle>{editingPolicy ? "Edit Policy" : "Define New Policy"}</DialogTitle>
               <DialogDescription>
                 Policies define how approval requests are routed and who is authorized to act.
               </DialogDescription>
@@ -142,8 +173,9 @@ export default function PoliciesPage() {
                   id="policyId" 
                   placeholder="POL_PROD_01" 
                   className="col-span-3 font-mono" 
-                  value={newPolicy.id}
-                  onChange={(e) => setNewPolicy({...newPolicy, id: e.target.value})}
+                  value={formState.id}
+                  onChange={(e) => setFormState({...formState, id: e.target.value})}
+                  disabled={!!editingPolicy}
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
@@ -152,8 +184,8 @@ export default function PoliciesPage() {
                   id="csiId" 
                   placeholder="123456" 
                   className="col-span-3" 
-                  value={newPolicy.csiId}
-                  onChange={(e) => setNewPolicy({...newPolicy, csiId: e.target.value})}
+                  value={formState.csiId}
+                  onChange={(e) => setFormState({...formState, csiId: e.target.value})}
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
@@ -162,15 +194,15 @@ export default function PoliciesPage() {
                   id="name" 
                   placeholder="Standard Production" 
                   className="col-span-3" 
-                  value={newPolicy.name}
-                  onChange={(e) => setNewPolicy({...newPolicy, name: e.target.value})}
+                  value={formState.name}
+                  onChange={(e) => setFormState({...formState, name: e.target.value})}
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="workflow" className="text-right">Workflow</Label>
                 <Select 
-                  onValueChange={(v: WorkflowRule) => setNewPolicy({...newPolicy, workflowRule: v})}
-                  value={newPolicy.workflowRule}
+                  onValueChange={(v: WorkflowRule) => setFormState({...formState, workflowRule: v})}
+                  value={formState.workflowRule}
                 >
                   <SelectTrigger className="col-span-3">
                     <SelectValue placeholder="Select workflow rule" />
@@ -189,7 +221,7 @@ export default function PoliciesPage() {
                     <div key={role} className="flex items-center space-x-2">
                       <Checkbox 
                         id={`role-${role}`} 
-                        checked={newPolicy.roles?.includes(role)}
+                        checked={formState.roles?.includes(role)}
                         onCheckedChange={() => toggleRole(role)}
                       />
                       <label htmlFor={`role-${role}`} className="text-sm font-medium leading-none cursor-pointer">{role}</label>
@@ -199,7 +231,7 @@ export default function PoliciesPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" onClick={handleAddPolicy}>Save Policy</Button>
+              <Button type="submit" onClick={handleSavePolicy}>{editingPolicy ? "Save Changes" : "Save Policy"}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -294,9 +326,24 @@ export default function PoliciesPage() {
                       </TooltipProvider>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(policy.id)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleEditClick(policy)} 
+                          className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDelete(policy.id)} 
+                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
