@@ -25,6 +25,7 @@ import {
   SidebarInset
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,14 +49,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     const checkAuth = () => {
-      // 1. Check if login is disabled via environment variable
       if (process.env.NEXT_PUBLIC_DISABLE_LOGIN === "true") {
         setIsAuthenticated(true);
         setUser({ soeid: "DEV_USER", region: "LOCAL" });
         return;
       }
 
-      // 2. Check for local session
       const session = localStorage.getItem("authflow_session");
       if (session) {
         setIsAuthenticated(true);
@@ -77,12 +76,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   };
 
-  // Prevent flash of content during auth check
   if (isAuthenticated === null && process.env.NEXT_PUBLIC_DISABLE_LOGIN !== "true") {
     return <div className="min-h-screen bg-background" />;
   }
 
-  // If on login page, just show children without the shell
   if (pathname === "/login") {
     return <>{children}</>;
   }
