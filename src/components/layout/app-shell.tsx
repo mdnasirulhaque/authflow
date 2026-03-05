@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { 
   LayoutDashboard, 
   Settings2, 
   Link2, 
   Shield,
-  PanelLeft
+  LogOut,
+  ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { 
@@ -24,6 +25,14 @@ import {
   SidebarInset
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const NAV_ITEMS = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -33,6 +42,50 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(null);
+  const [user, setUser] = React.useState<{ soeid: string; region: string } | null>(null);
+
+  React.useEffect(() => {
+    const checkAuth = () => {
+      // 1. Check if login is disabled via environment variable
+      if (process.env.NEXT_PUBLIC_DISABLE_LOGIN === "true") {
+        setIsAuthenticated(true);
+        setUser({ soeid: "DEV_USER", region: "LOCAL" });
+        return;
+      }
+
+      // 2. Check for local session
+      const session = localStorage.getItem("authflow_session");
+      if (session) {
+        setIsAuthenticated(true);
+        setUser(JSON.parse(session));
+      } else {
+        setIsAuthenticated(false);
+        if (pathname !== "/login") {
+          router.replace("/login");
+        }
+      }
+    };
+
+    checkAuth();
+  }, [pathname, router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("authflow_session");
+    setIsAuthenticated(false);
+    router.replace("/login");
+  };
+
+  // Prevent flash of content during auth check
+  if (isAuthenticated === null && process.env.NEXT_PUBLIC_DISABLE_LOGIN !== "true") {
+    return <div className="min-h-screen bg-background" />;
+  }
+
+  // If on login page, just show children without the shell
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
 
   return (
     <SidebarProvider>
@@ -90,21 +143,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Sidebar>
 
         <SidebarInset className="flex flex-col">
-          <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background/80 px-6 backdrop-blur-sm">
+          <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background/80 px-4 md:px-6 backdrop-blur-sm">
             <div className="flex items-center gap-4">
               <SidebarTrigger />
               <Separator orientation="vertical" className="h-4" />
-              <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest">
+              <h1 className="text-xs md:text-sm font-semibold text-muted-foreground uppercase tracking-widest truncate max-w-[150px] md:max-w-none">
                 {NAV_ITEMS.find(i => i.href === pathname)?.name || "AuthFlow"}
               </h1>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary">
-                JD
+            <div className="flex items-center gap-4">
+              <div className="hidden md:flex flex-col items-end">
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter leading-none">{user?.region}</span>
+                <span className="text-xs font-mono font-bold text-primary">{user?.soeid}</span>
               </div>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-2 px-1 md:px-2">
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary border border-primary/20">
+                      {user?.soeid?.substring(0, 2).toUpperCase() || "JD"}
+                    </div>
+                    <ChevronDown className="h-4 w-4 text-muted-foreground hidden md:block" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold">{user?.soeid}</span>
+                      <span className="text-xs text-muted-foreground font-normal">{user?.region} Region</span>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-destructive focus:text-destructive cursor-pointer" onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sign Out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </header>
-          <main className="flex-1 overflow-auto p-6 lg:p-10">
+          <main className="flex-1 overflow-auto p-4 md:p-6 lg:p-10">
             <div className="w-full space-y-8 animate-in fade-in duration-500">
               {children}
             </div>
