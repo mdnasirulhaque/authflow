@@ -1,17 +1,14 @@
-
 "use client";
 
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
-  ShieldCheck, 
   LayoutDashboard, 
   Settings2, 
   Link2, 
-  ChevronRight,
-  Menu,
-  Shield
+  Shield,
+  PanelLeft
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { 
@@ -102,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           <main className="flex-1 overflow-auto p-6 lg:p-10">
-            <div className="mx-auto max-w-6xl space-y-8 animate-in fade-in duration-500">
+            <div className="w-full space-y-8 animate-in fade-in duration-500">
               {children}
             </div>
           </main>
