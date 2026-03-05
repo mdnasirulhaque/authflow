@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Shield, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 
 export function AuthFlowLoader() {
   return (
@@ -11,10 +12,8 @@ export function AuthFlowLoader() {
         <div className="absolute h-24 w-24 animate-ping rounded-full bg-primary/10" />
         <div className="absolute h-16 w-16 animate-pulse rounded-full bg-primary/20" />
         
-        {/* Branded Icon */}
-        <div className="relative z-10 rounded-2xl bg-primary p-5 shadow-2xl shadow-primary/30">
-          <Shield className="h-10 w-10 text-primary-foreground" />
-        </div>
+        {/* Branded Logo */}
+        <Logo variant="large" className="relative z-10" />
       </div>
 
       <div className="mt-10 flex flex-col items-center gap-3">

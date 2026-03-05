@@ -21,6 +21,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { Shield, Lock } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -65,9 +66,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-2xl z-10 border-t-4 border-t-primary">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
-            <div className="rounded-xl bg-primary p-3 shadow-lg shadow-primary/20">
-              <Shield className="h-8 w-8 text-primary-foreground" />
-            </div>
+            <Logo variant="large" />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">AuthFlow Gateway</CardTitle>
           <CardDescription>

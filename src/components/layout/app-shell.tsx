@@ -7,7 +7,6 @@ import {
   LayoutDashboard, 
   Settings2, 
   Link2, 
-  Shield,
   LogOut,
   ChevronDown
 } from "lucide-react";
@@ -35,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AuthFlowLoader } from "@/components/ui/authflow-loader";
+import { Logo } from "@/components/ui/logo";
 
 const NAV_ITEMS = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -91,10 +91,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen w-full bg-background text-foreground">
         <Sidebar collapsible="icon" className="border-r border-sidebar-border">
           <SidebarHeader className="p-4 group-data-[state=collapsed]:p-2 transition-all duration-300">
-            <div className="flex items-center gap-3 px-0.5 group-data-[state=collapsed]:px-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-                <Shield className="h-5 w-5" />
-              </div>
+            <div className="flex items-center gap-3 px-0.5 group-data-[state=collapsed]:px-0 group-data-[state=collapsed]:justify-center">
+              <Logo className="group-data-[state=collapsed]:h-8 group-data-[state=collapsed]:w-8" />
               <div className="flex flex-col group-data-[state=collapsed]:hidden overflow-hidden">
                 <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap font-headline leading-tight">AuthFlow</span>
                 <span className="text-[10px] text-sidebar-foreground/60 whitespace-nowrap uppercase tracking-wider font-semibold">Gateway Admin</span>
