@@ -68,8 +68,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     };
 
-    // Simulate a brief delay to show off the cool branded loader 
-    // and ensure localStorage is ready on client mount
     const timer = setTimeout(checkAuth, 800);
     return () => clearTimeout(timer);
   }, [pathname, router]);
@@ -92,8 +90,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background text-foreground">
         <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-          <SidebarHeader className="p-2">
-            <div className="flex items-center gap-3 px-1">
+          <SidebarHeader className="p-4 group-data-[state=collapsed]:p-2 transition-all duration-300">
+            <div className="flex items-center gap-3 px-0.5 group-data-[state=collapsed]:px-0">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
                 <Shield className="h-5 w-5" />
               </div>
@@ -103,8 +101,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           </SidebarHeader>
-          <SidebarContent className="px-2">
-            <SidebarMenu>
+          <SidebarContent className="px-4 group-data-[state=collapsed]:px-2 transition-all duration-300">
+            <SidebarMenu className="gap-2">
               {NAV_ITEMS.map((item) => (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton 
@@ -127,8 +125,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </SidebarMenu>
           </SidebarContent>
-          <SidebarFooter className="p-2">
-            <div className="rounded-xl bg-sidebar-border/20 p-2 group-data-[state=collapsed]:flex group-data-[state=collapsed]:items-center group-data-[state=collapsed]:justify-center">
+          <SidebarFooter className="p-4 group-data-[state=collapsed]:p-2 transition-all duration-300">
+            <div className="rounded-xl bg-sidebar-border/20 p-3 group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:flex group-data-[state=collapsed]:items-center group-data-[state=collapsed]:justify-center transition-all">
               <div className="group-data-[state=collapsed]:hidden">
                 <p className="text-[9px] uppercase tracking-widest text-sidebar-foreground/40 font-bold px-1">Gateway API</p>
                 <div className="mt-1 flex items-center gap-2 px-1">
