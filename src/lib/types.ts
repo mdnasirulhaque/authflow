@@ -8,7 +8,11 @@ export interface Policy {
   description: string;
   workflowRule: WorkflowRule;
   roles: ApproverRole[];
+  csiId: string;
   createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 export interface CallbackRegistration {
