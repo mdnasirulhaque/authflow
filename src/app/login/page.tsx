@@ -31,7 +31,6 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = React.useState(false);
 
   React.useEffect(() => {
-    // If login is disabled via env, redirect to dashboard immediately
     if (process.env.NEXT_PUBLIC_DISABLE_LOGIN === "true") {
       router.replace("/");
     }
@@ -41,7 +40,6 @@ const LoginPage = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Mock authentication delay
     setTimeout(() => {
       localStorage.setItem("authflow_session", JSON.stringify({ 
         soeid: soeid.toUpperCase(), 

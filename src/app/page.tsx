@@ -73,7 +73,7 @@ const Home = () => {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-w-7xl mx-auto">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">System Overview</h1>
         <p className="text-muted-foreground max-w-2xl">
@@ -81,7 +81,7 @@ const Home = () => {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 grid-cols-4">
         {cards.map((card) => (
           <Card key={card.title} className="authflow-card overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -108,8 +108,8 @@ const Home = () => {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="col-span-1">
+      <div className="grid gap-6 grid-cols-2">
+        <Card>
           <CardHeader>
             <CardTitle>Gateway Quick Test</CardTitle>
             <CardDescription>Simulate a secure approval request to the Gateway API.</CardDescription>
@@ -127,7 +127,7 @@ const Home = () => {
           </CardContent>
         </Card>
 
-        <Card className="col-span-1">
+        <Card>
           <CardHeader>
             <CardTitle>API Integration</CardTitle>
             <CardDescription>The system is currently communicating with the Mock API Layer.</CardDescription>
@@ -139,8 +139,7 @@ const Home = () => {
                 <span className="text-xs font-medium text-primary uppercase tracking-wider">Direct API Connected</span>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Persistence Engine has been decommissioned. All dashboard cards and lists are now populated via asynchronous 
-                Next.js API route fetches to simulate real-world enterprise integration.
+                The application architecture relies on direct API route fetches for all data operations, ensuring a clear separation of concerns and production-ready structure.
               </p>
             </div>
           </CardContent>
