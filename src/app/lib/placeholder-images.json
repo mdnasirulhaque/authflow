@@ -1,0 +1,11 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Abstract blue technology network background representing connectivity and security",
+      "imageUrl": "https://picsum.photos/seed/authflow1/1200/600",
+      "imageHint": "technology security"
+    }
+  ]
+}
