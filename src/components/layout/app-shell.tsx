@@ -37,15 +37,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background text-foreground">
-        <Sidebar className="border-r border-sidebar-border">
+        <Sidebar collapsible="icon" className="border-r border-sidebar-border">
           <SidebarHeader className="p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Shield className="h-5 w-5" />
               </div>
-              <div className="flex flex-col">
-                <span className="text-lg font-bold tracking-tight text-white">AuthFlow</span>
-                <span className="text-xs text-sidebar-foreground/60">Gateway Admin</span>
+              <div className="flex flex-col group-data-[state=collapsed]:hidden overflow-hidden">
+                <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap font-headline">AuthFlow</span>
+                <span className="text-[10px] text-sidebar-foreground/60 whitespace-nowrap uppercase tracking-wider font-semibold">Gateway Admin</span>
               </div>
             </div>
           </SidebarHeader>
@@ -56,6 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <SidebarMenuButton 
                     asChild 
                     isActive={pathname === item.href}
+                    tooltip={item.name}
                     className={cn(
                       "group flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
                       pathname === item.href 
@@ -65,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     <Link href={item.href}>
                       <item.icon className="h-4 w-4" />
-                      <span className="font-medium">{item.name}</span>
+                      <span className="font-medium group-data-[state=collapsed]:hidden">{item.name}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -73,11 +74,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter className="p-4">
-            <div className="rounded-lg bg-sidebar-border/30 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-bold">Status</p>
-              <div className="mt-1 flex items-center gap-2">
+            <div className="rounded-lg bg-sidebar-border/30 p-3 group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:flex group-data-[state=collapsed]:items-center group-data-[state=collapsed]:justify-center">
+              <div className="group-data-[state=collapsed]:hidden">
+                <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-bold">Status</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-xs font-medium">Gateway Active</span>
+                </div>
+              </div>
+              <div className="hidden group-data-[state=collapsed]:block">
                 <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-xs font-medium">Gateway Active</span>
               </div>
             </div>
           </SidebarFooter>
