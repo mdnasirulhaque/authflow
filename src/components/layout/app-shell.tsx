@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -90,8 +91,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background text-foreground">
         <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-          <SidebarHeader className="p-4 transition-all duration-300">
-            <div className="flex items-center gap-3 px-0.5 group-data-[state=collapsed]:px-0 group-data-[state=collapsed]:justify-center">
+          <SidebarHeader className="p-4">
+            <div className="flex items-center gap-3 px-0.5 group-data-[state=collapsed]:justify-center">
               <Logo className="group-data-[state=collapsed]:h-8 group-data-[state=collapsed]:w-8" />
               <div className="flex flex-col group-data-[state=collapsed]:hidden overflow-hidden">
                 <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap font-headline leading-tight">AuthFlow</span>
@@ -99,7 +100,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               </div>
             </div>
           </SidebarHeader>
-          <SidebarContent className="px-4 transition-all duration-300">
+          <SidebarContent className="px-4">
             <SidebarMenu className="gap-2">
               {NAV_ITEMS.map((item) => (
                 <SidebarMenuItem key={item.name}>
@@ -123,8 +124,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               ))}
             </SidebarMenu>
           </SidebarContent>
-          <SidebarFooter className="p-4 transition-all duration-300">
-            <div className="rounded-xl bg-sidebar-border/20 p-3 group-data-[state=collapsed]:p-2 flex items-center justify-center transition-all">
+          <SidebarFooter className="p-4">
+            <div className="rounded-xl bg-sidebar-border/20 p-3 flex items-center justify-center">
               <div className="group-data-[state=collapsed]:hidden w-full">
                 <p className="text-[9px] uppercase tracking-widest text-sidebar-foreground/40 font-bold px-1">Gateway API</p>
                 <div className="mt-1 flex items-center gap-2 px-1">
